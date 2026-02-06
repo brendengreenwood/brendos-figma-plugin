@@ -1,0 +1,12 @@
+node_modules/
+dist/
+plugin/code.js
+snapshots/
+*.png
+.claude/
+UsersbrendDocumentsmeta_mdi.json
+
+skills/*.md
+!skills/.gitkeep
+contexts/*.md
+!contexts/.gitkeep

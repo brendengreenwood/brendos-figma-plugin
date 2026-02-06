@@ -1,0 +1,13 @@
+{
+  "name": "AI Canvas Bridge",
+  "id": "ai-canvas-bridge",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma", "figjam"],
+  "networkAccess": {
+    "allowedDomains": ["*"],
+    "reasoning": "Connects to local WebSocket relay server for AI agent communication",
+    "devAllowedDomains": ["http://localhost", "ws://localhost"]
+  }
+}

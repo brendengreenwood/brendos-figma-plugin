@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 12px;
+      background: var(--figma-color-bg, #2c2c2c);
+      color: var(--figma-color-text, #e0e0e0);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--figma-color-border, #444);
+      flex-shrink: 0;
+    }
+
+    .title { font-weight: 600; font-size: 11px; }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f44;
+      transition: background 0.3s;
+      flex-shrink: 0;
+    }
+
+    .dot.ok { background: #4c4; }
+    .dot.warn { background: #fa0; }
+
+    .info-panel {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--figma-color-border, #444);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+    }
+
+    .info-label { color: #888; }
+
+    .info-value {
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 160px;
+      text-align: right;
+    }
+
+    .launch-row {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--figma-color-border, #444);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .provider-select {
+      padding: 3px 4px;
+      background: var(--figma-color-bg-secondary, #383838);
+      border: 1px solid var(--figma-color-border, #555);
+      border-radius: 4px;
+      color: var(--figma-color-text, #e0e0e0);
+      font-size: 10px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .provider-select:focus { border-color: #2563eb; }
+
+    .launch-btn {
+      flex: 1;
+      padding: 5px 10px;
+      background: var(--figma-color-bg-brand, #2563eb);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .launch-btn:hover:not(:disabled) { background: #1d4ed8; }
+    .launch-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .launch-btn.success { background: #16a34a; }
+    .launch-btn.error { background: #dc2626; }
+
+    .agent-row {
+      padding: 4px 8px;
+      border-bottom: 1px solid var(--figma-color-border, #444);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+    }
+
+    .agent-status {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .agent-stats { color: #888; font-family: 'Fira Code', 'Consolas', monospace; }
+
+    .log-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .log-entry {
+      padding: 2px 6px;
+      margin-bottom: 1px;
+      border-radius: 3px;
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 10px;
+      word-break: break-all;
+    }
+
+    .log-entry.cmd { background: rgba(37, 99, 235, 0.15); border-left: 2px solid #2563eb; }
+    .log-entry.res-ok { background: rgba(34, 197, 94, 0.1); border-left: 2px solid #22c55e; }
+    .log-entry.res-err { background: rgba(239, 68, 68, 0.1); border-left: 2px solid #ef4444; }
+    .log-entry.sys { background: rgba(255, 255, 255, 0.05); color: #888; font-style: italic; }
+
+    .log-time { display: none; }
+
+    .input-area {
+      display: flex;
+      gap: 4px;
+      padding: 4px 6px;
+      border-top: 1px solid var(--figma-color-border, #444);
+      flex-shrink: 0;
+    }
+
+    .input-area input {
+      flex: 1;
+      padding: 4px 6px;
+      background: var(--figma-color-bg-secondary, #383838);
+      border: 1px solid var(--figma-color-border, #555);
+      border-radius: 4px;
+      color: var(--figma-color-text, #e0e0e0);
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 10px;
+      outline: none;
+    }
+
+    .input-area input:focus { border-color: #2563eb; }
+
+    .input-area button {
+      padding: 4px 10px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .input-area button:hover { background: #1d4ed8; }
+    .input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="title">AI Canvas Bridge</span>
+    <div class="status-row">
+      <div class="dot" id="statusDot"></div>
+      <span id="statusText">Disconnected</span>
+    </div>
+  </div>
+
+  <div class="info-panel" id="infoPanel" style="display: none;">
+    <div class="info-row">
+      <span class="info-label">File</span>
+      <span class="info-value" id="fileName">—</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Session</span>
+      <span class="info-value" id="sessionLabel">—</span>
+    </div>
+  </div>
+
+  <div class="launch-row" id="launchRow" style="display: none;">
+    <select class="provider-select" id="providerSelect">
+      <option value="claude-code">Claude Code</option>
+      <option value="copilot-cli">Copilot CLI</option>
+    </select>
+    <button class="launch-btn" id="launchBtn" disabled>
+      <span id="launchIcon">&#9654;</span>
+      <span id="launchLabel">Launch Agent</span>
+    </button>
+  </div>
+
+  <div class="agent-row" id="agentRow" style="display: none;">
+    <div class="agent-status">
+      <div class="dot" id="agentDot"></div>
+      <span id="agentLabel">Agent</span>
+    </div>
+    <span class="agent-stats" id="agentStats"></span>
+  </div>
+
+  <div class="log-container" id="logContainer"></div>
+
+  <div class="input-area">
+    <input id="cmdInput" type="text" placeholder='GET_SELECTION or {"command":"...","params":{}}' />
+    <button id="sendBtn" disabled>Send</button>
+  </div>
+
+  <script>
+    var RELAY_URL = 'ws://localhost:9090';
+    var MAX_LOG = 50;
+
+    var statusDot = document.getElementById('statusDot');
+    var statusText = document.getElementById('statusText');
+    var infoPanel = document.getElementById('infoPanel');
+    var fileNameEl = document.getElementById('fileName');
+    var sessionLabel = document.getElementById('sessionLabel');
+    var launchRow = document.getElementById('launchRow');
+    var launchBtn = document.getElementById('launchBtn');
+    var launchIcon = document.getElementById('launchIcon');
+    var launchLabel = document.getElementById('launchLabel');
+    var providerSelect = document.getElementById('providerSelect');
+    var agentRow = document.getElementById('agentRow');
+    var agentDot = document.getElementById('agentDot');
+    var agentLabel = document.getElementById('agentLabel');
+    var agentStats = document.getElementById('agentStats');
+    var logContainer = document.getElementById('logContainer');
+    var cmdInput = document.getElementById('cmdInput');
+    var sendBtn = document.getElementById('sendBtn');
+
+    var ws = null;
+    var reconnectTimer = null;
+    var requestCounter = 0;
+    var sessionId = null;
+    var fileInfo = null;
+    var pendingConnect = false;
+    var agentConnected = false;
+    var commandCount = 0;
+    var successCommandCount = 0;
+    var launchState = 'idle';
+
+    function timestamp() {
+      return new Date().toLocaleTimeString('en-US', { hour12: false });
+    }
+
+    function addLog(text, type) {
+      var entry = document.createElement('div');
+      entry.className = 'log-entry ' + type;
+      entry.innerHTML = '<span class="log-time">' + timestamp() + '</span>' + escapeHtml(text);
+      logContainer.appendChild(entry);
+
+      while (logContainer.children.length > MAX_LOG) {
+        logContainer.removeChild(logContainer.firstChild);
+      }
+
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function setRelayStatus(state) {
+      statusDot.className = 'dot' + (state === 'connected' ? ' ok' : state === 'reconnecting' ? ' warn' : '');
+      statusText.textContent = state === 'connected' ? 'Connected' : state === 'reconnecting' ? 'Reconnecting...' : 'Disconnected';
+
+      if (state === 'connected') {
+        sendBtn.disabled = false;
+      } else {
+        sendBtn.disabled = true;
+        infoPanel.style.display = 'none';
+        launchRow.style.display = 'none';
+        agentRow.style.display = 'none';
+        sessionId = null;
+        fileInfo = null;
+        setAgentState(false);
+        setLaunchState('idle');
+      }
+    }
+
+    function setAgentState(connected) {
+      agentConnected = connected;
+      agentRow.style.display = '';
+      agentDot.className = 'dot' + (connected ? ' ok' : '');
+      agentLabel.textContent = connected ? 'Agent Connected' : 'Agent Disconnected';
+      updateAgentStats();
+
+      if (!connected && launchState === 'running') {
+        setLaunchState('idle');
+      }
+    }
+
+    function updateAgentStats() {
+      if (commandCount > 0) {
+        var rate = Math.round((successCommandCount / commandCount) * 100);
+        agentStats.textContent = commandCount + ' cmds | ' + rate + '%';
+      } else {
+        agentStats.textContent = '';
+      }
+    }
+
+    function setLaunchState(state) {
+      launchState = state;
+      launchBtn.className = 'launch-btn';
+
+      if (state === 'idle') {
+        launchBtn.disabled = !sessionId;
+        launchIcon.innerHTML = '&#9654;';
+        launchLabel.textContent = 'Launch Agent';
+      } else if (state === 'launching') {
+        launchBtn.disabled = true;
+        launchIcon.textContent = '';
+        launchLabel.textContent = 'Launching...';
+      } else if (state === 'running') {
+        launchBtn.disabled = true;
+        launchBtn.className = 'launch-btn success';
+        launchIcon.innerHTML = '&#10003;';
+        launchLabel.textContent = 'Agent Running';
+      } else if (state === 'error') {
+        launchBtn.disabled = false;
+        launchBtn.className = 'launch-btn error';
+        launchIcon.textContent = '!';
+        launchLabel.textContent = 'Retry Launch';
+      }
+    }
+
+    launchBtn.addEventListener('click', function() {
+      if (!ws || ws.readyState !== WebSocket.OPEN || !sessionId) return;
+      setLaunchState('launching');
+      ws.send(JSON.stringify({
+        action: 'launch_agent',
+        provider: providerSelect.value
+      }));
+      addLog('Launching ' + providerSelect.value + ' agent...', 'sys');
+    });
+
+    function connect() {
+      if (ws && ws.readyState <= 1) return;
+
+      try {
+        ws = new WebSocket(RELAY_URL);
+      } catch (e) {
+        setRelayStatus('disconnected');
+        scheduleReconnect();
+        return;
+      }
+
+      ws.onopen = function() {
+        setRelayStatus('connected');
+        addLog('Connected to relay server', 'sys');
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        pendingConnect = true;
+        parent.postMessage({ pluginMessage: { id: '__get_file_info', command: 'GET_FILE_INFO', params: {} } }, '*');
+      };
+
+      ws.onmessage = function(event) {
+        var data;
+        try {
+          data = JSON.parse(event.data);
+        } catch (e) {
+          addLog('Invalid message: ' + event.data, 'sys');
+          return;
+        }
+
+        if (data.type === 'session_assigned') {
+          sessionId = data.sessionId;
+          sessionLabel.textContent = sessionId;
+          infoPanel.style.display = '';
+          launchRow.style.display = '';
+          agentRow.style.display = '';
+          setLaunchState('idle');
+          addLog('Session: ' + sessionId, 'sys');
+          return;
+        }
+
+        if (data.type === 'launch_result') {
+          if (data.success) {
+            addLog('Agent launched: ' + (data.agentId || '') + ' (' + (data.provider || '') + ')', 'res-ok');
+            setLaunchState('running');
+          } else {
+            addLog('Launch failed: ' + (data.error || 'Unknown error'), 'res-err');
+            setLaunchState('error');
+          }
+          return;
+        }
+
+        if (data.agentConnected !== undefined) {
+          setAgentState(!!data.agentConnected);
+          addLog(data.agentConnected ? 'AI Agent connected' : 'AI Agent disconnected', 'sys');
+          if (data.agentConnected) {
+            setLaunchState('running');
+          }
+          return;
+        }
+
+        if (data.command) {
+          commandCount++;
+          addLog('\u2190 ' + data.command + ' ' + JSON.stringify(data.params || {}).substring(0, 120), 'cmd');
+          parent.postMessage({ pluginMessage: data }, '*');
+        }
+      };
+
+      ws.onerror = function() {
+        addLog('WebSocket error', 'sys');
+      };
+
+      ws.onclose = function() {
+        setRelayStatus('disconnected');
+        addLog('Disconnected from relay server', 'sys');
+        scheduleReconnect();
+      };
+    }
+
+    function scheduleReconnect() {
+      if (reconnectTimer) return;
+      setRelayStatus('reconnecting');
+      reconnectTimer = setTimeout(function() {
+        reconnectTimer = null;
+        connect();
+      }, 3000);
+    }
+
+    window.onmessage = function(event) {
+      var msg = event.data && event.data.pluginMessage;
+      if (!msg) return;
+
+      if (msg.id === '__get_file_info' && pendingConnect) {
+        pendingConnect = false;
+        if (msg.success && msg.data) {
+          fileInfo = msg.data;
+          fileNameEl.textContent = fileInfo.fileName;
+          addLog('File: ' + fileInfo.fileName + ' (' + fileInfo.editorType + ')', 'sys');
+        }
+        var handshake = { type: 'plugin' };
+        if (fileInfo) {
+          handshake.fileInfo = {
+            fileName: fileInfo.fileName,
+            editorType: fileInfo.editorType,
+            currentPageName: fileInfo.currentPageName
+          };
+        }
+        ws.send(JSON.stringify(handshake));
+        return;
+      }
+
+      if (msg.success !== undefined) {
+        if (msg.success) {
+          successCommandCount++;
+        }
+        updateAgentStats();
+      }
+
+      var type = msg.success ? 'res-ok' : 'res-err';
+      var preview = JSON.stringify(msg.data || msg.error || '').substring(0, 200);
+      addLog('\u2192 [' + msg.id + '] ' + (msg.success ? 'OK' : 'ERR') + ': ' + preview, type);
+
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(msg));
+      }
+    };
+
+    sendBtn.addEventListener('click', sendManual);
+    cmdInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') sendManual();
+    });
+
+    function sendManual() {
+      var raw = cmdInput.value.trim();
+      if (!raw) return;
+
+      var parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (e) {
+        parsed = { command: raw.toUpperCase().replace(/\s+/g, '_'), params: {} };
+      }
+
+      if (!parsed.id) parsed.id = 'manual-' + (++requestCounter);
+      if (!parsed.params) parsed.params = {};
+      if (!parsed.command) {
+        addLog('Missing "command" field', 'res-err');
+        return;
+      }
+
+      addLog('\u2190 (manual) ' + parsed.command, 'cmd');
+      parent.postMessage({ pluginMessage: parsed }, '*');
+      cmdInput.value = '';
+    }
+
+    connect();
+  </script>
+</body>
+</html>
